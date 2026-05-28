@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>eticket México - Acceso Seguro</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --eticket-blue: #002f6c;
+            --eticket-light-blue: #0f69c4;
+            --eticket-bg: #ffffff;
+            --eticket-dark: #111111;
+            --eticket-gray-bg: #001c42;
+            --text-muted: #666666;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: #f0f2f5;
+            color: var(--eticket-dark);
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--eticket-bg);
+            min-height: 100vh;
+            box-shadow: 0 0 20px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Encabezado */
+        .app-header {
+            background-color: var(--eticket-blue);
+            padding: 15px 10px;
+            text-align: center;
+            position: relative;
+            z-index: 100;
+        }
+
+        .logo-mock {
+            color: white;
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -1px;
+            margin-bottom: 12px;
+        }
+        .logo-mock span {
+            font-weight: 300;
+            border-left: 2px solid white;
+            padding-left: 5px;
+            margin-left: 2px;
+        }
+
+        .search-box {
+            display: flex;
+            width: 92%;
+            margin: 0 auto 12px auto;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 8px 12px;
+            border: none;
+            border-radius: 4px 0 0 4px;
+            font-size: 13px;
+        }
+
+        .search-box button {
+            background-color: var(--eticket-light-blue);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 0 4px 4px 0;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .user-nav-btn {
+            background-color: var(--eticket-light-blue);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 92%;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 4%;
+            width: 92%;
+            background: white;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            z-index: 200;
+            border-radius: 0 0 4px 4px;
+        }
+
+        .dropdown-menu.show { display: block; }
+
+        .dropdown-item {
+            padding: 14px 20px;
+            color: #333;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .view-section { display: none; flex: 1; }
+        .view-section.active { display: flex; flex-direction: column; }
+
+        /* Login */
+        .login-container { padding: 30px 20px; }
+        .login-title { color: var(--eticket-blue); font-size: 20px; font-weight: 700; margin-bottom: 8px; text-align: center; }
+        .login-subtitle { font-size: 13px; color: var(--text-muted); text-align: center; margin-bottom: 25px; }
+        .form-group { margin-bottom: 16px; text-align: left; }
+        .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--eticket-blue); margin-bottom: 6px; text-transform: uppercase; }
+        .form-group input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 14px; outline: none; }
+        .btn-primary { background-color: var(--eticket-light-blue); color: white; border: none; padding: 14px; width: 100%; border-radius: 4px; font-weight: bold; font-size: 15px; cursor: pointer; }
+        .sub-header-title { background-color: var(--eticket-gray-bg); color: white; padding: 10px; font-size: 14px; font-weight: 700; text-align: center; text-transform: uppercase; }
+
+        /* Lista Eventos */
+        .event-banner { background: linear-gradient(rgba(0, 47, 108, 0.8), rgba(0, 28, 66, 0.95)), url('https://images.unsplash.com/photo-1506157786151-b8491531f063?q=80&w=500') center/cover; color: white; padding: 22px 20px; text-align: center; }
+        .event-tour { font-size: 13px; color: #ffeb3b; margin-bottom: 6px; font-weight: 600; }
+        .info-card { background: #fdfdfd; border: 1px solid #e2e8f0; border-radius: 8px; margin: 15px; padding: 15px; }
+        .info-tag { font-size: 11px; text-transform: uppercase; color: #888; font-weight: bold; }
+        .info-bold { font-size: 14px; font-weight: 700; color: #111; margin-top: 2px; }
+        .grid-title { padding: 0 15px; font-size: 12px; font-weight: 700; color: var(--eticket-blue); margin-bottom: 12px; text-transform: uppercase; }
+        .tickets-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 15px 25px 15px; }
+        .ticket-card { background: #ffffff; border: 1px solid #d4dae6; border-top: 4px solid var(--eticket-light-blue); border-radius: 6px; padding: 15px; text-align: center; }
+        .ticket-zone { font-size: 14px; font-weight: 700; color: var(--eticket-blue); }
+        .ticket-seat { font-size: 13px; color: #555; margin: 4px 0 12px 0; font-weight: 600; }
+
+        /* Detalle Entrada */
+        .ticket-detail-container { padding: 15px; display: flex; flex-direction: column; align-items: center; width: 100%; }
+        .back-nav { align-self: flex-start; color: var(--eticket-light-blue); font-weight: 700; font-size: 14px; cursor: pointer; margin-bottom: 15px; }
+        .ticket-digital-pass { width: 100%; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.08); }
+        .pass-header { background-color: var(--eticket-blue); color: white; padding: 15px; text-align: center; }
+        .pass-body { padding: 20px; display: flex; flex-direction: column; align-items: center; }
+
+        /* Contenedor QR Escáner Láser Vertical */
+        .qr-secure-area {
+            background: #ffffff;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 220px;
+            position: relative;
+        }
+
+        .qr-wrapper {
+            width: 175px;
+            height: 175px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Barra de Desplazamiento Dinámica Arriba/Abajo */
+        .blue-laser-scanner {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background-color: var(--eticket-light-blue);
+            box-shadow: 0 0 10px var(--eticket-light-blue), 0 0 4px #ffffff;
+            z-index: 10;
+            animation: scanVertical 2.5s linear infinite alternate;
+        }
+
+        @keyframes scanVertical {
+            0% { top: 0%; }
+            100% { top: 100%; }
+        }
+
+        .time-text {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 12px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .wallet-container {
+            margin: 5px 0 20px 0;
+            text-align: center;
+            width: 100%;
+            z-index: 50;
+        }
+
+        .wallet-btn {
+            display: inline-block;
+            height: 46px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .wallet-btn:hover { transform: scale(1.02); }
+
+        .pass-meta-info { width: 100%; border-top: 1px dashed #cbd5e1; padding-top: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; }
+        .nfc-banner { background: linear-gradient(90deg, #5a189a 0%, #7b2cbf 100%); color: white; padding: 12px; text-align: center; font-size: 12px; font-weight: bold; margin-top: auto; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <header class="app-header">
+            <div class="logo-mock">e<span>ticket</span></div>
+            <div class="search-box">
+                <input type="text" placeholder="Buscar artistas y/o eventos...">
+                <button>Buscar</button>
+            </div>
+            <button class="user-nav-btn" id="accountBtn" onclick="toggleDropdown()">
+                <span id="user-display-label">Iniciar Sesión</span>
+                <span>▼</span>
+            </button>
+            <div id="eticketDropdown" class="dropdown-menu">
+                <div class="dropdown-item" onclick="goToMisEventos()">🎟 Mis Eventos</div>
+                <div class="dropdown-item">👤 Mi Información</div>
+                <div class="dropdown-item" onclick="location.reload()">❌ Cerrar Sesión</div>
+            </div>
+        </header>
+
+        <!-- LOGIN MODIFICADO (YA NO OBLIGA CORREO) -->
+        <div id="view-login" class="view-section active">
+            <div class="login-container">
+                <div class="login-title">Acceso a Mi Cuenta eticket</div>
+                <div class="login-subtitle">Introduce tu cuenta para visualizar tus accesos directos.</div>
+                <div class="form-group">
+                    <label>Correo Electrónico</label>
+                    <input type="email" id="input-email" placeholder="ejemplo@correo.com">
+                </div>
+                <div class="form-group">
+                    <label>Contraseña</label>
+                    <input type="password" placeholder="Ingresa tu contraseña">
+                </div>
+                <button class="btn-primary" style="margin-top: 10px;" onclick="processLogin()">Iniciar Sesión</button>
+            </div>
+        </div>
+
+        <!-- LISTADO DE EVENTOS ACTUALIZADO -->
+        <div id="view-tickets-list" class="view-section">
+            <div class="sub-header-title">Mis Eventos</div>
+            <div class="event-banner">
+                <div class="event-tour">EL ÚLTIMO BAILE TOUR 2026</div>
+                <div style="font-size: 26px; font-weight: 800; letter-spacing: 1px;">TRUENO</div>
+            </div>
+            <div class="info-card">
+                <div class="info-tag">Lugar / Sede</div>
+                <div class="info-bold">Auditorio Explanada Pachuca</div>
+                <div class="info-tag" style="margin-top: 10px;">Fecha</div>
+                <div class="info-bold">Sábado, 21 de Noviembre de 2026 - 20:30 HRS</div>
+            </div>
+            <div class="grid-title">Tus boletos:</div>
+            <div class="tickets-grid">
+                <div class="ticket-card">
+                    <div class="ticket-zone">PLATINO</div>
+                    <div class="ticket-seat">Fila BB - Asiento 9</div>
+                    <button class="btn-primary" style="font-size: 13px; padding: 8px;" onclick="openSecurePass('Asiento 9', '9')">Ver Boleto</button>
+                </div>
+                <div class="ticket-card">
+                    <div class="ticket-zone">PLATINO</div>
+                    <div class="ticket-seat">Fila BB - Asiento 10</div>
+                    <button class="btn-primary" style="font-size: 13px; padding: 8px;" onclick="openSecurePass('Asiento 10', '10')">Ver Boleto</button>
+                </div>
+                <div class="ticket-card">
+                    <div class="ticket-zone">PLATINO</div>
+                    <div class="ticket-seat">Fila BB - Asiento 11</div>
+                    <button class="btn-primary" style="font-size: 13px; padding: 8px;" onclick="openSecurePass('Asiento 11', '11')">Ver Boleto</button>
+                </div>
+                <div class="ticket-card">
+                    <div class="ticket-zone">PLATINO</div>
+                    <div class="ticket-seat">Fila BB - Asiento 12</div>
+                    <button class="btn-primary" style="font-size: 13px; padding: 8px;" onclick="openSecurePass('Asiento 12', '12')">Ver Boleto</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- DETALLE INDIVIDUAL DINÁMICO -->
+        <div id="view-ticket-detail" class="view-section">
+            <div class="ticket-detail-container">
+                <div class="back-nav" onclick="changeView('view-tickets-list')">← Volver a mis entradas</div>
+                
+                <div class="ticket-digital-pass">
+                    <div class="pass-header">
+                        <div style="font-size: 11px; letter-spacing: 2px; font-weight: bold; opacity: 0.9;">BOLETO ELECTRÓNICO DIGITAL</div>
+                        <h2 style="font-size: 22px; font-weight: 800; margin-top: 2px;">TRUENO</h2>
+                    </div>
+                    
+                    <div class="pass-body">
+                        <div class="qr-secure-area">
+                            <div class="qr-wrapper">
+                                <div class="blue-laser-scanner"></div>
+                                <div id="qrcode"></div>
+                            </div>
+                            <div class="time-text">El código se actualiza automáticamente cada <span style="font-weight: bold; color: var(--eticket-light-blue);">15s</span></div>
+                        </div>
+
+                        <!-- Botón Google Wallet Dinámico con tus links -->
+                        <div class="wallet-container">
+                            <a id="wallet-redirect-link" href="#" target="_blank">
+                                <img class="wallet-btn" 
+                                     src="https://developers.google.com/static/wallet/tickets/events/images/es-419_add_to_google_wallet_wallet_button.png" 
+                                     alt="Agregar a Google Wallet">
+                            </a>
+                        </div>
+
+                        <div style="text-align: center; margin-bottom: 12px;">
+                            <span style="background: #e2e8f0; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; color: var(--eticket-blue);" id="pass-seat-id">-</span>
+                        </div>
+
+                        <div class="pass-meta-info">
+                            <div>
+                                <div class="info-tag">Zona</div>
+                                <div class="info-bold" style="color: var(--eticket-light-blue);">PLATINO</div>
+                            </div>
+                            <div>
+                                <div class="info-tag">Fila / Asiento</div>
+                                <div class="info-bold" id="meta-seat-label">-</div>
+                            </div>
+                            <div style="margin-top: 5px;">
+                                <div class="info-tag">Titular</div>
+                                <div class="info-bold" id="meta-user-holder">-</div>
+                            </div>
+                            <div style="margin-top: 5px;">
+                                <div class="info-tag">ID Entrada</div>
+                                <div class="info-bold" id="meta-token-id" style="font-family: monospace;">-</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="nfc-banner">
+            CONOCE NUESTRO BOLETO NFC ¡AHORA SIN CÓDIGOS QR!
+        </div>
+
+    </div>
+
+    <script>
+        let countdownInterval = null;
+        let detectedUsername = "";
+        let qrInstance = null;
+
+        // Base de datos de enlaces oficiales
+        const walletLinks = {
+            "9": "https://pay.google.com/gp/v/save/eyJhbGciOiJSUzI1NiIsImtpZCI6IjMwNDQ0NDJjYzZmMzA4YjgyZGM4ZThhNGY4YzVhMzJhNmE0NWY5MDIiLCJ0eXAiOiJKV1QifQ.eyJhdWQiOiJnb29nbGUiLCJpYXQiOjE3ODAwMDI4MDEsImlzcyI6IndhbGxldC1wYXNzZXMtc2hhcmluZ0BzeXN0ZW0uZ3NlcnZpY2VhY2NvdW50LmNvbSIsInR5cCI6InNhdmV0b2dvb2dsZXBheSIsInBheWxvYWQiOnsiZXZlbnRUaWNrZXRPYmplY3RzIjpbeyJjbGFzc0lkIjoiMzM1MzEwNjU0ODcwNzczNzQ0MS5jYThmMzYzODIyZWM4MDhiY2JlN2U0OTg0NDA5ZjRjZDdlZGM3MjNlNTZuYzZ5NzQydm92Zjk4YWJ6dnIiLCJpZCI6IjMzNTMxMDY1NDg3MDc3Mzc0NDEuODFkZWNhMTJkYjQ1MzhiMDUwMWNjMGIzYWUzMTNlMTg1NmMyZmE4MXVwaTF6anp2aHZzdzVha243ajQ4In1dfX0.M8UZ3bkuHpmKjLzMPPWjYmiNICihTuv9X5Ad1-5IMnSwm_zaubIhbTE3uIr12KD4KstVJC6zR0CnUBGqunAtZYiWdSvwzY2lSMtG1Uv62ifzmm8zqWgJQTFBZcuJZjm1xb0WCyEHM2CAU5KvZbxIE9kZ5Q8wmW8Bk7ahGMsrcHbRqFUnZHoGdteCmBqqUt602f-3Qife_oYKSpjv_ac6HDSrCUQoUtOkj6ZHftn9XHK0JZX_J56MHr0ogoyHO9oJsjpKZlyqjPfu9hOPcxUPw9Ck5gaqGC1xjutg72RhQI6Ob8aFmrynKEOYg0jS_WDjJ2Xy0c9f8aB4fP6uJu7VRg",
+            "10": "https://pay.google.com/gp/v/save/eyJhbGciOiJSUzI1NiIsImtpZCI6IjMwNDQ0NDJjYzZmMzA4YjgyZGM4ZThhNGY4YzVhMzJhNmE0NWY5MDIiLCJ0eXAiOiJKV1QifQ.eyJhdWQiOiJnb29nbGUiLCJpYXQiOjE3ODAwMDMwNjcsImlzcyI6IndhbGxldC1wYXNzZXMtc2hhcmluZ0BzeXN0ZW0uZ3NlcnZpY2VhY2NvdW50LmNvbSIsInR5cCI6InNhdmV0b2dvb2dsZXBheSIsInBheWxvYWQiOnsiZXZlbnRUaWNrZXRPYmplY3RzIjpbeyJjbGFzc0lkIjoiMzM1MzEwNjU0ODcwNzczNzQ0MS5jYThmMzYzODIyZWM4MDhiY2JlN2U0OTg0NDA5ZjRjZDdlZGM3MjNlZW54dGoxOTI0MnRrMjZnYXFmbnYiLCJpZCI6IjMzNTMxMDY1NDg3MDc3Mzc0NDEuY2FmMGZkNWNiMGY2MjEzMTFhYWY5MGU1Y2JiODU5MzEzNzYwYTM0MjcydDY0NXJyaTkwdmcxN3JkZzRiIn1dfX0.gOwgbXRJ3VvMV1942bsvTgEbBi3i4EzPnWLoqWWDFYQUzYIgYHeCfE6CufZ4NQ49TdE6P4j1W9ODhldro7NNDCdzADMGFL3yeyyE9JBWfJplanD2GUugKVXs9R2tS9efWpOxKWmPQB5W5AmoVoHmdflrpXcWe69Ol8YcboYBxVKNKmqzG7cpfHUAa1DDLAa3OPudNrNIz5DrgaPG3EEyWkbQa91maAb1zdSl7iWSgxCg5czkuVS6Yxt8LKfJLAffxiUfKG3IdPbEowXOlWx8_hYJfBdLcjjk8BV6Mh25d-aCaPieGbnhsMCZF5rcVr3STfTmZDMHOoEf98ICKec4pw",
+            "11": "https://pay.google.com/gp/v/save/eyJhbGciOiJSUzI1NiIsImtpZCI6IjMwNDQ0NDJjYzZmMzA4YjgyZGM4ZThhNGY4YzVhMzJhNmE0NWY5MDIiLCJ0eXAiOiJKV1QifQ.eyJhdWQiOiJnb29nbGUiLCJpYXQiOjE3ODAwMDMyNjIsImlzcyI6IndhbGxldC1wYXNzZXMtc2hhcmluZ0BzeXN0ZW0uZ3NlcnZpY2VhY2NvdW50LmNvbSIsInR5cCI6InNhdmV0b2dvb2dsZXBheSIsInBheWxvYWQiOnsiZXZlbnRUaWNrZXRPYmplY3RzIjpbeyJjbGFzc0lkIjoiMzM1MzEwNjU0ODcwNzczNzQ0MS5jYThmMzYzODIyZWM4MDhiY2JlN2U0OTg0NDA5ZjRjZDdlZGM3MjNlMWF6d3h2emw2b2s4amFvd296dGYiLCJpZCI6IjMzNTMxMDY1NDg3MDc3Mzc0NDEuNGU3Yjg3NDMyYmQzODBkNjNjNDY0NmVmZmIyMmZiYjhkNWExODI1YmcyYjA1dXYzbXNiaTdzc3M0MHYyIn1dfX0.NlHtoNvDthhULyvQwmEBcbHPgSMmhjvVRmZjqY2WLviquglOQZkfqDuwIBhIqtqAgBBIwwBaVnDs4iVGq35BfNR3e0iNOZNAyIATulfTLapsaXbo1pvwIBXOVkUuVeuis3GKQNcyibxfGg8KUhT1B1Ui0gPxCguIaWwUP6_OL-xcuHsIhWDaR5C492QkMfYo-Z-M1prcxFeVlQqzI346ICJ3PcxYmt2wS-Y_rHOtk0ESJrkcwfbrScHuZAY2ZRWfssC4-mLFJnb1sImVbV4cKjUVM6QgITxmJFldEdyYylIs4o7_DKaHD5bWOtZ9ZfgW1Hu9amKfYxXv_5KsZWo7aw",
+            "12": "https://pay.google.com/gp/v/save/eyJhbGciOiJSUzI1NiIsImtpZCI6IjMwNDQ0NDJjYzZmMzA4YjgyZGM4ZThhNGY4YzVhMzJhNmE0NWY5MDIiLCJ0eXAiOiJKV1QifQ.eyJhdWQiOiJnb29nbGUiLCJpYXQiOjE3ODAwMDM0MjksImlzcyI6IndhbGxldC1wYXNzZXMtc2hhcmluZ0BzeXN0ZW0uZ3NlcnZpY2VhY2NvdW50LmNvbSIsInR5cCI6InNhdmV0b2dvb2dsZXBheSIsInBheWxvYWQiOnsiZXZlbnRUaWNrZXRPYmplY3RzIjpbeyJjbGFzc0lkIjoiMzM1MzEwNjU0ODcwNzczNzQ0MS5jYThmMzYzODIyZWM4MDhiY2JlN2U0OTg0NDA5ZjRjZDdlZGM3MjNld2xzcGVxMWN5YXpobnR3amM0N28iLCJpZCI6IjMzNTMxMDY1NDg3MDc3Mzc0NDEuZDhjNzY2YmUzYTFkNzYzNTFmZDJlMTcwNjkyZDkyMDU0YjIwNTQ2MG96ZTVibmVpZDcyYzFwdXRxYWp4In1dfX0.MlPCmwrRzSoCXAZnZeLHf5FgHhfipgI8C7cvpkY_MF80Nhuxjj5zaP1gRMjRjmJ9agHfBpsxw9wH9an19IW5aW1rpDK1zzhzZ--pDWLGfZ7rS54YSQm2iHRA8F5_D4OeAWdBvjzQlAMaVU4fvm_sXGEqWAzM-jxliKwcU457i_otD5MLouNDZuWGeoIB4q4zV2_M-igoFY9lADp81bkIM9SXzKQ7EF_lGc8AhnBvXxRjZdBny2xdhkDDM20pcM8IFR8zoIwChg4atIcWLKrY6671Mvjf4TnsG2_8pBxwLhhp14gg-n2GOtniFRSxuJPL6pfonxTCVW_h4KfcdULlsA"
+        };
+
+        function changeView(viewId) {
+            document.querySelectorAll('.view-section').forEach(section => section.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            document.getElementById('eticketDropdown').classList.remove('show');
+        }
+
+        function toggleDropdown() {
+            document.getElementById('eticketDropdown').classList.toggle('show');
+        }
+
+        function processLogin() {
+            const emailInput = document.getElementById('input-email').value.trim();
+            // Si está vacío, pone un nombre por defecto, si no, usa el correo.
+            if(emailInput !== "") {
+                let extracted = emailInput.split('@')[0];
+                detectedUsername = extracted.charAt(0).toUpperCase() + extracted.slice(1);
+            } else {
+                detectedUsername = "Mi Cuenta";
+            }
+            
+            document.getElementById('user-display-label').innerText = detectedUsername + " 🔒";
+            document.getElementById('meta-user-holder').innerText = detectedUsername;
+            changeView('view-tickets-list');
+        }
+
+        function openSecurePass(seatLabel, seatId) {
+            document.getElementById('pass-seat-id').innerText = `PLATINO - FILA BB ${seatLabel.toUpperCase()}`;
+            document.getElementById('meta-seat-label').innerText = `Fila BB, ${seatLabel}`;
+            document.getElementById('meta-token-id').innerText = `TK-TRN-0${seatId}`;
+
+            const walletBtnContainer = document.getElementById('wallet-redirect-link');
+            if (walletLinks[seatId]) {
+                walletBtnContainer.href = walletLinks[seatId];
+            } else {
+                walletBtnContainer.href = "#";
+            }
+
+            changeView('view-ticket-detail');
+
+            setTimeout(() => {
+                document.getElementById('qrcode').innerHTML = "";
+                let seed = Math.floor(100000 + Math.random() * 900000);
+                
+                qrInstance = new QRCode(document.getElementById("qrcode"), {
+                    text: `eticket://secure-gate?id=TK-TRN-0${seatId}&token=${seed}`,
+                    width: 175,
+                    height: 175,
+                    colorDark : "#002f6c",
+                    colorLight : "#ffffff",
+                    correctLevel : QRCode.CorrectLevel.M
+                });
+
+                clearInterval(countdownInterval);
+                countdownInterval = setInterval(() => {
+                    let newSeed = Math.floor(100000 + Math.random() * 900000);
+                    qrInstance.clear();
+                    qrInstance.makeCode(`eticket://secure-gate?id=TK-TRN-0${seatId}&token=${newSeed}`);
+                }, 15000);
+
+            }, 50);
+        }
+
+        window.onclick = function(e) {
+            if (!e.target.matches('.user-nav-btn') && !e.target.closest('.user-nav-btn')) {
+                document.getElementById('eticketDropdown').classList.remove('show');
+            }
+        }
+    </script>
+</body>
+</html>
